@@ -144,17 +144,6 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <div class="grid" id="grid" aria-label="Daily scores for the last 28 days"></div>
     </div>
 
-    <div class="panel">
-      <p class="hud tag">Alarm protocol · iPhone</p>
-      <p class="note" style="margin-top:8px">Use your phone's Clock alarm. This makes Dawn Ops open the moment you stop it:</p>
-      <ol class="steps">
-        <li>Shortcuts app → Automation → +</li>
-        <li>Alarm → Is Stopped → Run Immediately</li>
-        <li>Add action "Open URLs" and paste:</li>
-      </ol>
-      <code class="link" id="mlink">https://claude.ai/artifact/3fL7Ls7R7ZTw1kQXu41dRA#morning</code>
-      <div class="foot"><button class="btn" id="copy">Copy link</button><span class="note" id="copied" aria-live="polite"></span></div>
-    </div>
     <div class="foot" style="margin-top:12px"><button class="btn" id="voice" aria-pressed="false">Comms: off</button><span class="note">Reads each order out loud.</span></div>
   </section>
 
@@ -326,7 +315,6 @@ $('opNight').addEventListener('click',()=>start('night'));
 $('opDawn').addEventListener('click',()=>start('dawn'));
 $('opWeek').addEventListener('click',()=>start('week'));
 $('voice').addEventListener('click',()=>{S.voice=!S.voice;save();hud();if(S.voice)speak('Comms on.')});
-$('copy').addEventListener('click',()=>{const t=$('mlink').textContent;const no=()=>{$('copied').textContent='Press and hold the link to copy it.'};try{navigator.clipboard.writeText(t).then(()=>{$('copied').textContent='Copied.'},no)}catch(e){no()}});
 
 hud();
 const route=()=>{if(location.hash==='#debrief')start('week');else if(location.hash==='#morning')start('dawn');else if(location.hash==='#night')start('night')};
