@@ -126,15 +126,18 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <div class="h"><span>H-hour</span><b id="tWake">04:00</b></div>
     </div>
     <div class="panel setrow"><label for="wake" class="hud">Set H-hour (wake time)</label><input type="time" id="wake" value="04:00"></div>
+    <div class="panel setrow"><label for="nstart" class="hud">Night Ops start</label><input type="time" id="nstart" value="21:00"></div>
+    <p class="note" id="sleepNote" style="margin-top:8px"></p>
 
     <div class="ops">
-      <button class="op" id="opNight"><span><strong>Night Ops</strong><small>10 objectives. Set up tomorrow before you sleep.</small></span><span class="st hud" id="stNight">Ready</span></button>
+      <button class="op" id="opNight"><span><strong>Night Ops</strong><small>8 objectives. Set up tomorrow before you sleep.</small></span><span class="st hud" id="stNight">Ready</span></button>
       <button class="op" id="opDawn"><span><strong>Dawn Ops</strong><small>9 objectives. Out of the rack before you can think.</small></span><span class="st hud" id="stDawn">Ready</span></button>
-      <button class="op" id="opWeek"><span><strong>Sunday Debrief</strong><small>7 objectives. Review the week. Plan the next one.</small></span><span class="st hud" id="stWeek">Sunday</span></button>
+      <button class="op" id="opG"><span><strong>G Work Session</strong><small>7 objectives. One task. Full focus. No switching.</small></span><span class="st hud" id="stG">Ready</span></button>
+      <button class="op" id="opWeek"><span><strong>Daily Ops: OODA Loop</strong><small>8 objectives. Observe, orient, decide, act. Make tomorrow better than today.</small></span><span class="st hud" id="stWeek">Ready</span></button>
     </div>
 
     <div class="panel" id="weekPanel">
-      <p class="hud tag">This week's objectives</p>
+      <p class="hud tag">Today's objectives</p>
       <ul class="wk" id="wkList"></ul>
     </div>
 
@@ -179,7 +182,7 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 {
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let S={xp:0,streak:0,best:0,last:'',wake:'04:00',goals:['','',''],voice:false,night:'',dawn:'',score:{},week:{},weekDone:''};
+let S={xp:0,streak:0,best:0,last:'',wake:'04:00',nightStart:'21:00',goals:['','',''],voice:false,night:'',dawn:'',score:{},ooda:{},oodaDone:'',gw:{len:50,task:'',park:'',out:''},gLog:{}};
 try{Object.assign(S,JSON.parse(store.get('rq-state')||'{}'))}catch(e){}
 const save=()=>store.set('rq-state',JSON.stringify(S));
 const RANKS=['Recruit','Private','Corporal','Sergeant','Staff Sgt','Lieutenant','Captain','Major','Colonel','Commander'];
@@ -187,33 +190,33 @@ const rankOf=xp=>RANKS[Math.min(RANKS.length-1,Math.floor(xp/300))];
 
 const toMin=t=>{const[h,m]=(t||'04:00').split(':').map(Number);return h*60+m};
 const f24=m=>{m=(m%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-const T=()=>{const w=toMin(S.wake);return{wake:f24(w),out:f24(w-480),start:f24(w-540)}};
+const T=()=>{const w=toMin(S.wake),st=toMin(S.nightStart||'21:00'),o=st+30;return{wake:f24(w),out:f24(o),start:f24(st),sleep:(((w-o)%1440+1440)%1440)/60}};
 const today=()=>new Date().toDateString();
 
 function hud(){
   $('rank').textContent=rankOf(S.xp);$('streak').textContent=S.streak;$('best').textContent=S.best;
   $('merit').style.width=((S.xp%300)/3)+'%';
   const t=T();$('tStart').textContent=t.start;$('tOut').textContent=t.out;$('tWake').textContent=t.wake;
+  $('sleepNote').textContent=`Sleep window: ${t.sleep.toFixed(1)} hours (lights out ${t.out} to ${t.wake}).`+(t.sleep<8?' Research says ages 13 to 18 need 8 to 10 hours.':'');
   const n=S.night===today(),d=S.dawn===today();
   $('stNight').textContent=n?'Complete':'Ready';$('stNight').classList.toggle('ok',n);
   $('stDawn').textContent=d?'Complete':'Ready';$('stDawn').classList.toggle('ok',d);
   renderScore();
   $('voice').textContent='Comms: '+(S.voice?'on':'off');$('voice').setAttribute('aria-pressed',S.voice);
 }
-$('wake').value=S.wake;
+$('wake').value=S.wake;$('nstart').value=S.nightStart||'21:00';
+$('nstart').addEventListener('input',()=>{if($('nstart').value){S.nightStart=$('nstart').value;save();hud()}});
 $('wake').addEventListener('input',()=>{if($('wake').value){S.wake=$('wake').value;save();hud()}});
 
 const NIGHT=()=>{const t=T();return[
-  {t:'Secure schoolwork',o:'Finish your homework now. Nothing school-related after this.'},
-  {t:'Stage your gear',o:'Lay out tomorrow\'s clothes and training gear. One pile, ready to go.'},
-  {t:'Position water',o:'Fill your bottle. Put it next to your phone\'s charging spot.'},
-  {t:'Set objectives',o:'Enter tomorrow\'s three goals. Specific and measurable.',goals:true},
+  {t:'Clean up',o:'Brush your teeth and wash your face.'},
+  {t:'Position gear',o:'Lay out tomorrow\'s clothes and training gear. One pile, ready to go.'},
+  {t:'Position water',o:'Fill your bottle. Put it where you\'ll grab it the second you stand up.'},
+  {t:'Set objectives',o:'Put everything for tomorrow on Google Calendar, then fill in your 3 goals.',goals:true,cal:true},
   {t:'Arm the alarm',o:`Set it for ${t.wake}. Snooze off. One alarm.`},
-  {t:'Deploy the phone',o:'Charge it across the room or outside your bedroom. You have to stand up to kill it.'},
-  {t:'Go dark',o:`Screens off. Lights dim. Bright light now makes ${t.wake} harder.`},
-  {t:'Secure the room',o:'Curtains closed. Room cool. Quiet.'},
-  {t:'Breath control',o:'Four rounds: in 4, hold 4, out 4, hold 4.',timer:64,box:true},
-  {t:'Lights out',o:`Lights out at ${t.out}. H-hour is ${t.wake}. Sleep is part of the training.`}
+  {t:'Charge everything',o:'Phone across the room. Laptop, AirPods and iPad plugged in.'},
+  {t:'Secure the room',o:'Make sure everything is clean and ready to go.'},
+  {t:'Go dark',o:`Get in bed. Lights off. H-hour is ${t.wake}.`}
 ]};
 const DAWN=()=>[
   {t:'Feet on the deck',o:'Stand up now. Do not sit back on the bed. Do not negotiate.'},
@@ -249,25 +252,40 @@ function renderScore(){
   const cells=[];for(let d=27;d>=0;d--){const dt=new Date(Date.now()-d*864e5),key=dayKey(dt),f=dayScore(key)/HABITS.length;
     cells.push(`<i class="${d===0?'t':''}" title="${key}: ${dayScore(key)}/${HABITS.length}" style="${f?`background:color-mix(in srgb,var(--green) ${Math.round(25+f*75)}%,var(--line))`:''}"></i>`)}
   $('grid').innerHTML=cells.join('');
-  const w=S.week||{},objs=[w.o1,w.o2,w.o3].filter(x=>x&&x.trim());
+  const objs=(S.goals||[]).filter(x=>x&&x.trim());
   $('weekPanel').classList.toggle('hide',!objs.length);
   $('wkList').innerHTML='';objs.forEach((x,n)=>{const li=document.createElement('li');li.dataset.n=String(n+1).padStart(2,'0');li.textContent=x;$('wkList').appendChild(li)});
-  const sun=new Date().getDay()===0;$('stWeek').textContent=S.weekDone===today()?'Complete':sun?'Today':'Sunday';$('stWeek').classList.toggle('ok',S.weekDone===today());
+  const od=S.oodaDone===today();$('stWeek').textContent=od?'Complete':'Ready';$('stWeek').classList.toggle('ok',od);
+  const gl=(S.gLog||{})[today()];$('stG').textContent=gl?`${gl.n} today`:'Ready';$('stG').classList.toggle('ok',!!gl);
 }
-function weekStats(){let tot=0,ups=0;const per=HABITS.map(()=>0);for(let d=0;d<7;d++){const a=S.score[dayKey(new Date(Date.now()-d*864e5))]||[];a.forEach((v,idx)=>{if(v){tot++;per[idx]++}});if(a[0])ups++}
-  const pct=Math.round(tot/(7*HABITS.length)*100);let lo=0;per.forEach((v,idx)=>{if(v<per[lo])lo=idx});return{pct,ups,weak:HABITS[lo],per}}
-const DEBRIEF=()=>[
-  {t:'Score the week',o:'Your numbers from the last 7 days. No excuses, just data.',stats:true},
-  {t:'Wins',o:'Three things you did well this week.',fields:[['w1','Win 1'],['w2','Win 2'],['w3','Win 3']]},
-  {t:'Misses',o:'What broke the routine? Be honest.',fields:[['m1','Miss 1'],['m2','Miss 2']]},
-  {t:'The fix',o:'One change that stops the biggest miss from happening again.',fields:[['fix','One change for next week']]},
-  {t:'Next week\'s objectives',o:'Three objectives for the week ahead. Specific and measurable.',fields:[['o1','Objective 1'],['o2','Objective 2'],['o3','Objective 3']]},
-  {t:'Hard days',o:'Games, tests, late nights, anything that will test the routine. Plan for them now.',area:['hard','Monday: ... Tuesday: ...']},
-  {t:'Report to Claude',o:'Copy your debrief and paste it to Claude to get Monday\'s plan put on your calendar.',copyrep:true}
+const yKey=()=>dayKey(new Date(Date.now()-864e5));
+const OD=()=>{const d=today();S.ooda=S.ooda||{};S.ooda[d]=S.ooda[d]||{};return S.ooda[d]};
+const GW=()=>{S.gw=S.gw||{len:50};return S.gw};
+const OODA=()=>[
+  {t:'Observe: the scoreboard',o:'The facts of today. No excuses, no stories. Then write what actually happened.',dayStats:true,area:['obs','What actually happened today?'],tgt:OD},
+  {t:'Observe: objectives',o:'Did you hit the 3 objectives you set? Mark each one.',hits:true},
+  {t:'Orient: cause and effect',o:'Why did today go the way it did?',fields:[['help','What helped me win'],['block','What got in my way']],tgt:OD},
+  {t:'Orient: the lesson',o:'This is the most important step. What does today tell you? Did you act like who you say you are?',fields:[['lesson','The lesson from today']],tgt:OD},
+  {t:'Decide: one upgrade',o:'The single change that makes tomorrow better than today.',fields:[['upgrade','Tomorrow I will be better by...']],tgt:OD},
+  {t:'Decide: tomorrow\'s objectives',o:'Set tomorrow\'s 3 objectives. Build the upgrade into them.',goals:true},
+  {t:'Act: the if-then plan',o:'Name tomorrow\'s hardest moment and decide now exactly what you will do.',fields:[['ifthen','If ___, then I will ___']],tgt:OD},
+  {t:'Act: report to Claude',o:'Copy your loop and paste it to Claude to get tomorrow put on your calendar.',copyrep:true}
 ];
-function report(){const w=S.week||{},st=weekStats(),v=x=>(x&&x.trim())||'-';
-  return `Sunday Debrief\nWeek score: ${st.pct}% | Up at H-hour: ${st.ups}/7 | Weakest habit: ${st.weak}\nWins: ${[w.w1,w.w2,w.w3].filter(Boolean).join('; ')||'-'}\nMisses: ${[w.m1,w.m2].filter(Boolean).join('; ')||'-'}\nFix: ${v(w.fix)}\nNext week's objectives: 1) ${v(w.o1)} 2) ${v(w.o2)} 3) ${v(w.o3)}\nHard days: ${v(w.hard)}\nPlease set up tomorrow on my calendar.`}
-function start(m){if(m==='night'){const now=new Date(),nm=now.getHours()*60+now.getMinutes(),st=toMin(S.wake)-540,sm=(st%1440+1440)%1440;if(nm>=sm-60&&nm<=sm+10)setHabit(today(),4,true)}mode=m;steps=m==='night'?NIGHT():m==='week'?DEBRIEF():DAWN();i=0;$('opname').textContent=m==='night'?'Night Ops':m==='week'?'Sunday Debrief':'Dawn Ops';show('mission');render()}
+const GWORK=()=>[
+  {t:'Lock the target',o:'One task only. Write exactly what "done" looks like for this session.',fields:[['task','Task, and what done looks like']],tgt:GW},
+  {t:'Clear the deck',o:'Phone in another room or on Focus. Close every tab and app you don\'t need. Notifications off.'},
+  {t:'Stage everything',o:'Water, notes, materials. Everything within reach before the clock starts.'},
+  {t:'Set the clock',o:'Choose your session length. Start with 50 minutes. Build to 90.',lens:true},
+  {t:'Execute',o:'One task. No switching. When a distraction pops into your head, park it below and keep going.',timer:()=>(GW().len||50)*60,area:['park','Parking lot: distractions to deal with later'],tgt:GW},
+  {t:'Recover',o:'Stand up. Water. Move. No phone scrolling.',timer:600},
+  {t:'Log the output',o:'What got done? Be specific.',fields:[['out','What I finished']],tgt:GW}
+];
+function report(){const o=OD(),v=x=>(x&&String(x).trim())||'-',k=today();
+  const hits=(o.today||[]).map((g,n)=>g?`${g} (${o.hit&&o.hit[n]?'hit':'missed'})`:'').filter(Boolean).join('; ')||'-';
+  return `Daily Ops: OODA Loop (${k})\nScore: ${dayScore(k)}/${HABITS.length} (yesterday ${dayScore(yKey())}/${HABITS.length}) | Streak: ${S.streak}\nObserve: ${v(o.obs)}\nObjectives: ${hits}\nHelped: ${v(o.help)} | Got in the way: ${v(o.block)}\nLesson: ${v(o.lesson)}\nUpgrade for tomorrow: ${v(o.upgrade)}\nTomorrow's objectives: 1) ${v(S.goals[0])} 2) ${v(S.goals[1])} 3) ${v(S.goals[2])}\nIf-then: ${v(o.ifthen)}\nPlease set up tomorrow on my calendar.`}
+const NAMES={night:'Night Ops',dawn:'Dawn Ops',week:'Daily Ops: OODA Loop',g:'G Work Session'};
+function start(m){if(m==='night'){const now=new Date(),nm=now.getHours()*60+now.getMinutes(),sm=toMin(S.nightStart||'21:00');if(nm>=sm-60&&nm<=sm+10)setHabit(today(),4,true)}if(m==='g'){const g=GW();g.task='';g.park='';g.out='';save()}
+  mode=m;steps=m==='night'?NIGHT():m==='week'?OODA():m==='g'?GWORK():DAWN();i=0;$('opname').textContent=NAMES[m];show('mission');render()}
 function render(){
   stop();const s=steps[i],n=String(i+1).padStart(2,'0'),tot=String(steps.length).padStart(2,'0');
   $('segs').innerHTML=steps.map((_,k)=>`<i class="${k<i?'on':k===i?'now':''}"></i>`).join('');
@@ -278,20 +296,26 @@ function render(){
   if(s.show){const g=S.goals.filter(x=>x&&x.trim());
     if(g.length){const ul=document.createElement('ul');ul.className='list';g.forEach((x,k)=>{const li=document.createElement('li');li.dataset.n=String(k+1).padStart(2,'0');li.textContent=x;ul.appendChild(li)});ex.appendChild(ul)}
     else{const p=document.createElement('p');p.className='order';p.textContent='No objectives set. Pick one task and start it now. Tonight, set three in Night Ops.';ex.appendChild(p)}}
-  if(s.stats){const st=weekStats();const d=document.createElement('div');d.className='stats hud';
-    [['Week score',st.pct+'%'],['Up at H-hour',st.ups+'/7'],['Streak',S.streak]].forEach(([a,b])=>{const c=document.createElement('div');const x=document.createElement('span');x.textContent=a;const y=document.createElement('b');y.textContent=b;c.append(x,y);d.appendChild(c)});
-    ex.appendChild(d);const p=document.createElement('p');p.className='order';p.style.marginTop='12px';p.textContent='Weakest habit: '+st.weak+'.';ex.appendChild(p)}
-  if(s.fields){S.week=S.week||{};const w=document.createElement('div');w.className='slot';s.fields.forEach(([k,ph])=>{const inp=document.createElement('input');inp.className='goalin';inp.placeholder=ph;inp.setAttribute('aria-label',ph);inp.value=S.week[k]||'';inp.addEventListener('input',()=>{S.week[k]=inp.value;save()});w.appendChild(inp)});ex.appendChild(w)}
-  if(s.area){S.week=S.week||{};const ta=document.createElement('textarea');ta.placeholder=s.area[1];ta.setAttribute('aria-label','Hard days');ta.value=S.week[s.area[0]]||'';ta.addEventListener('input',()=>{S.week[s.area[0]]=ta.value;save()});ex.appendChild(ta)}
-  if(s.copyrep){const pre=document.createElement('code');pre.className='link';pre.style.whiteSpace='pre-wrap';pre.textContent=report();const row=document.createElement('div');row.className='foot';const b=document.createElement('button');b.className='btn';b.textContent='Copy debrief';const msg=document.createElement('span');msg.className='note';
+  if(s.cal){const a=document.createElement('a');a.className='btn';a.href='https://calendar.google.com/calendar/r/day';a.textContent='Open Google Calendar';a.style.marginBottom='12px';ex.prepend(a)}
+  if(s.dayStats){const k=today(),d=document.createElement('div');d.className='stats hud';
+    [['Today',dayScore(k)+'/'+HABITS.length],['Yesterday',dayScore(yKey())+'/'+HABITS.length],['Streak',S.streak]].forEach(([a,b])=>{const c=document.createElement('div');const x=document.createElement('span');x.textContent=a;const y=document.createElement('b');y.textContent=b;c.append(x,y);d.appendChild(c)});
+    ex.appendChild(d);const sp=document.createElement('div');sp.style.height='12px';ex.appendChild(sp)}
+  if(s.hits){const o=OD();if(!o.today||!o.today.some(Boolean)){o.today=S.goals.slice(0,3);save()}
+    const g=o.today||[];o.hit=o.hit||[false,false,false];
+    if(!g.some(x=>x&&x.trim())){const p=document.createElement('p');p.className='order';p.textContent='No objectives were set for today. That is the first thing to fix.';ex.appendChild(p)}
+    else{const w=document.createElement('div');w.className='slot';g.forEach((x,n)=>{if(!x||!x.trim())return;const b=document.createElement('button');b.className='hab'+(o.hit[n]?' on':'');b.setAttribute('aria-pressed',o.hit[n]?'true':'false');const sp=document.createElement('span');sp.textContent=x;const ic=document.createElement('i');ic.setAttribute('aria-hidden','true');b.append(sp,ic);b.addEventListener('click',()=>{o.hit[n]=!o.hit[n];save();b.classList.toggle('on',o.hit[n]);b.setAttribute('aria-pressed',o.hit[n])});w.appendChild(b)});ex.appendChild(w)}}
+  if(s.lens){const w=document.createElement('div');w.className='foot';[25,50,90].forEach(n=>{const b=document.createElement('button');b.className='btn'+((GW().len||50)===n?' red':'');b.textContent=n+' min';b.setAttribute('aria-pressed',(GW().len||50)===n);b.addEventListener('click',()=>{GW().len=n;save();render()});w.appendChild(b)});ex.appendChild(w)}
+  if(s.fields){const T0=(s.tgt||OD)();const w=document.createElement('div');w.className='slot';s.fields.forEach(([k,ph])=>{const inp=document.createElement('input');inp.className='goalin';inp.placeholder=ph;inp.setAttribute('aria-label',ph);inp.value=T0[k]||'';inp.addEventListener('input',()=>{T0[k]=inp.value;save()});w.appendChild(inp)});ex.appendChild(w)}
+  if(s.copyrep){const pre=document.createElement('code');pre.className='link';pre.style.whiteSpace='pre-wrap';pre.textContent=report();const row=document.createElement('div');row.className='foot';const b=document.createElement('button');b.className='btn';b.textContent='Copy loop';const msg=document.createElement('span');msg.className='note';
     b.addEventListener('click',()=>{const no=()=>{msg.textContent='Press and hold the text to copy it.'};try{navigator.clipboard.writeText(report()).then(()=>{msg.textContent='Copied.'},no)}catch(e){no()}});row.append(b,msg);ex.append(pre,row)}
   if(s.link){const a=document.createElement('a');a.className='btn';a.href='index.html';a.textContent='Open Morning Briefing';ex.appendChild(a)}
-  if(s.timer){const r=document.createElement('div');r.className='readout';r.tabIndex=0;r.setAttribute('role','button');
+  if(s.timer){const secs=typeof s.timer==='function'?s.timer():s.timer;const r=document.createElement('div');r.className='readout';r.tabIndex=0;r.setAttribute('role','button');
     const b=document.createElement('b'),sp=document.createElement('span');const fm=x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
-    b.textContent=fm(s.timer);sp.textContent='Tap to start';r.className='readout hud';r.append(b,sp);
-    const run=()=>{if(tid)return;let x=s.timer;const ph=['Breathe in','Hold','Breathe out','Hold'];
-      const step=()=>{b.textContent=fm(x);sp.textContent=s.box?ph[Math.floor((s.timer-x)/4)%4]:'Hold position';if(x<=0){stop();sp.textContent='Time. Mark objective complete.';tick(880);return}x--};step();tid=setInterval(step,1000)};
+    b.textContent=fm(secs);sp.textContent='Tap to start';r.className='readout hud';r.append(b,sp);
+    const run=()=>{if(tid)return;let x=secs;const ph=['Breathe in','Hold','Breathe out','Hold'];
+      const step=()=>{b.textContent=fm(x);sp.textContent=s.box?ph[Math.floor((secs-x)/4)%4]:'Hold position';if(x<=0){stop();sp.textContent='Time. Mark objective complete.';tick(880);return}x--};step();tid=setInterval(step,1000)};
     r.addEventListener('click',run);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();run()}});ex.appendChild(r)}
+  if(s.area){const T0=(s.tgt||OD)();const ta=document.createElement('textarea');ta.placeholder=s.area[1];ta.setAttribute('aria-label',s.area[1]);ta.value=T0[s.area[0]]||'';ta.style.marginTop='12px';ta.addEventListener('input',()=>{T0[s.area[0]]=ta.value;save()});ex.appendChild(ta)}
   $('done').textContent=i===steps.length-1?'Complete mission':'Objective complete';
   $('mission').classList.remove('flash');void $('mission').offsetWidth;$('mission').classList.add('flash');
   speak(s.t+'. '+s.o);
@@ -305,10 +329,11 @@ function finish(){
   stop();const before=rankOf(S.xp-10*steps.length);S.xp+=50;const d=today();
   let msg;
   if(mode==='dawn'){const y=new Date(Date.now()-864e5).toDateString();if(S.last!==d){S.streak=S.last===y?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}S.dawn=d;setHabit(d,0,true);msg=`You beat the snooze. Day ${S.streak}. Now execute objective 1.`}
-  else if(mode==='week'){S.weekDone=d;msg='Week reviewed. Objectives locked. Send your debrief to Claude for Monday\'s plan.'}
+  else if(mode==='week'){S.oodaDone=d;const u=(OD().upgrade||'').trim();msg=u?`Loop closed. Tomorrow's upgrade: ${u}`:'Loop closed. Tomorrow is set up to beat today.'}
+  else if(mode==='g'){S.gLog=S.gLog||{};const L=S.gLog[d]||{n:0,m:0};L.n++;L.m+=(GW().len||50);S.gLog[d]=L;msg=`Session ${L.n} today. ${L.m} minutes of deep work banked.`}
   else{S.night=d;msg=`Lights out at ${T().out}. H-hour ${T().wake}. Report for Dawn Ops.`}
   save();hud();
-  $('dTitle').textContent=mode==='night'?'Night Ops cleared':mode==='week'?'Debrief complete':'Dawn Ops cleared';$('dMsg').textContent=msg;
+  $('dTitle').textContent={night:'Night Ops cleared',dawn:'Dawn Ops cleared',week:'Loop closed',g:'Session complete'}[mode];$('dMsg').textContent=msg;
   $('dMerit').textContent='+'+(steps.length*10+50);$('dStreak').textContent=S.streak;$('dRank').textContent=rankOf(S.xp);
   const promoted=rankOf(S.xp)!==before;$('promo').classList.toggle('hide',!promoted);if(promoted)$('promo').textContent='Promoted to '+rankOf(S.xp);
   show('debrief');[440,660].forEach((f,k)=>setTimeout(()=>tick(f),k*140));speak('Mission complete. '+msg);
@@ -317,10 +342,11 @@ function finish(){
 $('opNight').addEventListener('click',()=>start('night'));
 $('opDawn').addEventListener('click',()=>start('dawn'));
 $('opWeek').addEventListener('click',()=>start('week'));
+$('opG').addEventListener('click',()=>start('g'));
 $('voice').addEventListener('click',()=>{S.voice=!S.voice;save();hud();if(S.voice)speak('Comms on.')});
 
 hud();
-const route=()=>{if(location.hash==='#debrief')start('week');else if(location.hash==='#morning')start('dawn');else if(location.hash==='#night')start('night')};
+const route=()=>{if(location.hash==='#debrief'||location.hash==='#ooda')start('week');else if(location.hash==='#gwork')start('g');else if(location.hash==='#morning')start('dawn');else if(location.hash==='#night')start('night')};
 route();window.addEventListener('hashchange',route);
 }
 </script>
