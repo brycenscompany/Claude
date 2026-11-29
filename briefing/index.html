@@ -11,49 +11,55 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE serious, tactical, same world as Operation 0400
-   IDEA an operator's morning briefing sheet
+/* VOICE serious and motivating, a light video-game HUD touch
+   IDEA a game's mission menu: dark panels, gold for rewards and progress, red for action
    PICTURE the user's soldier photo with a red speech tag; box-breathing readout
-   COLOUR near-black ground, graphite panels, bone-white text, one red accent, green only for done
+   COLOUR black ground, charcoal panels, white text, red for action, gold for lines, numbers and done
    TYPE Chakra Petch for headings and labels + Inter for text
    LAYOUT hero, 0400 entry, breathe, Big Four, lines, reward; one column on phones */
-:root{color-scheme:dark;--bg:#0b0c0d;--panel:#151719;--line:#2a2e32;--ink:#ece8e1;--muted:#9a9fa5;--soft:#cfcac2;--red:#e5322d;--green:#4caf6a}
+:root{color-scheme:dark;--bg:#0a0a0a;--panel:#151515;--line:#2c2c2c;--ink:#f6f4ef;--muted:#a3a19c;--soft:#d9d6cf;--red:#e5322d;--red-d:#9e1c18;--gold:#f2c14e;--gold-d:#a77d1c}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:860px;margin:0 auto;padding:clamp(16px,3vw,36px) max(16px,4vw)}
 h1,h2{font-family:"Chakra Petch",system-ui,sans-serif;font-weight:700;margin:0;line-height:1.05}
 h1{font-size:clamp(40px,8vw,60px);letter-spacing:.01em}
-h2{font-size:clamp(20px,3.6vw,24px);text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px}
+h2{font-size:clamp(20px,3.6vw,24px);text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+h2::before{content:"";width:10px;height:10px;background:var(--gold);transform:rotate(45deg);flex:none}
 p{margin:0}
-.panel{background:var(--panel);border:1px solid var(--line);padding:20px;margin-top:12px}
+.panel{position:relative;background:linear-gradient(180deg,#191919,#121212);border:1px solid var(--line);padding:20px;margin-top:14px}
+.panel::before,.panel::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--gold);pointer-events:none}
+.panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center;border-left:4px solid var(--red)}
+.hero h1{text-shadow:0 2px 0 #000}
 .hero p{font-size:18px;margin-top:12px;max-width:30em;color:var(--soft)}
 .frog{width:100%;height:auto;display:block}
-.scene{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.scene{width:100%;height:auto;display:block;border:1px solid var(--gold-d)}
 .shot{position:relative;margin:0}
 .shot img{width:100%;height:auto;display:block;border:1px solid var(--line)}
 .bubble{position:relative;margin:0 0 18px;background:var(--red);color:#fff;padding:10px 14px;text-align:center;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:clamp(17px,3vw,21px);line-height:1.2;letter-spacing:.04em;text-transform:uppercase}
 .bubble::after{content:"";position:absolute;left:calc(50% - 9px);bottom:-9px;width:18px;height:18px;background:var(--red);transform:rotate(45deg)}
 .breathe{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
 .box{position:relative;width:170px;height:170px;border:2px solid var(--line);background:#000}
-.dot{position:absolute;width:20px;height:20px;background:var(--red);left:-12px;top:-12px}
+.dot{position:absolute;width:20px;height:20px;background:var(--gold);box-shadow:0 0 12px rgba(242,193,78,.6);left:-12px;top:-12px}
 .box.on .dot{animation:trace 16s linear infinite}
 @keyframes trace{0%{left:-12px;top:155px}25%{left:-12px;top:-12px}50%{left:155px;top:-12px}75%{left:155px;top:155px}100%{left:-12px;top:155px}}
 .cue{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-family:"Chakra Petch",sans-serif;font-weight:700;text-transform:uppercase;font-size:24px;line-height:1;letter-spacing:.04em}
 .cue small{display:block;font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;margin-top:6px}
-button{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.08em;min-height:48px;padding:10px 18px;border:1px solid var(--red);border-radius:0;background:var(--red);color:#fff;cursor:pointer}
-button:active{transform:translateY(1px)}
+button{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.08em;min-height:48px;padding:10px 18px;border:1px solid var(--red);border-radius:0;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--red-d)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red-d)}
 button:focus-visible,input:focus-visible,.line:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-button.ghost{background:var(--panel);border-color:var(--line);color:var(--ink)}
+button.ghost{background:var(--panel);border-color:var(--line);color:var(--ink);box-shadow:0 4px 0 #000}
 .four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .step{border:1px solid var(--line);padding:14px;background:var(--bg)}
 .step b{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:.05em;display:flex;gap:12px;align-items:center}
-.num{display:inline-grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);color:var(--red);font-size:16px;flex:none}
+.num{display:inline-grid;place-items:center;width:32px;height:32px;background:var(--gold);color:#000;font-size:16px;flex:none;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);width:36px;height:36px}
 .step p{margin-top:6px;color:var(--muted)}
 .chk{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.check{flex:none;width:44px;height:44px;padding:0;background:var(--bg);border:2px solid var(--muted);color:#000;font-size:24px;line-height:1}
-.check[aria-pressed=true]{background:var(--green);border-color:var(--green)}
+.check{flex:none;width:44px;height:44px;padding:0;background:var(--bg);border:2px solid var(--muted);color:#000;font-size:24px;line-height:1;box-shadow:none}
+.check:active{transform:none;box-shadow:none}
+.check[aria-pressed=true]{background:var(--gold);border-color:var(--gold)}
 .check[aria-pressed=true]::before{content:"\2713"}
 .chk.done b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .goals{grid-row:span 3}
@@ -64,21 +70,23 @@ button.ghost{background:var(--panel);border-color:var(--line);color:var(--ink)}
 input{font:600 16px Inter,sans-serif;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);width:12em}
 input::placeholder{color:#6d7278}
 .lines{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--red);padding:14px 16px;cursor:pointer;user-select:none}
-.line q{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:clamp(19px,3.6vw,24px);line-height:1.2;quotes:none}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;background:linear-gradient(90deg,rgba(242,193,78,.14),rgba(242,193,78,.03) 60%);color:var(--ink);border:1px solid rgba(242,193,78,.35);border-left:4px solid var(--gold);padding:14px 16px;cursor:pointer;user-select:none;transition:border-color .2s}
+.line:hover{border-color:var(--gold)}
+.line q{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:clamp(19px,3.6vw,24px);line-height:1.2;quotes:none;color:#fff}
 .ticks{display:flex;gap:6px}
 .ticks i{width:14px;height:14px;border:2px solid var(--muted);background:transparent}
-.ticks i.on{background:var(--red);border-color:var(--red)}
+.ticks i{transform:rotate(45deg)}
+.ticks i.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(242,193,78,.6)}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
-#tally{font-family:"Chakra Petch",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:var(--muted)}
+#tally{font-family:"Chakra Petch",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:var(--gold)}
 .note{font-size:13px;color:var(--muted);margin-top:22px}
 .ops{display:flex;align-items:center;justify-content:space-between;gap:16px;border-left:4px solid var(--red)}
-.ops b{font-family:"Chakra Petch",sans-serif;font-size:clamp(48px,14vw,72px);line-height:1;letter-spacing:.02em}
-.ops a{font-family:"Chakra Petch",sans-serif;text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:18px;min-height:52px;display:inline-flex;align-items:center;padding:10px 24px;background:var(--red);color:#fff;text-decoration:none}
-.ops a:active{transform:translateY(1px)}
+.ops b{font-family:"Chakra Petch",sans-serif;font-size:clamp(48px,14vw,72px);line-height:1;letter-spacing:.02em;color:var(--gold);text-shadow:0 0 18px rgba(242,193,78,.35)}
+.ops a{font-family:"Chakra Petch",sans-serif;text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:18px;min-height:52px;display:inline-flex;align-items:center;padding:10px 24px;background:var(--red);color:#fff;text-decoration:none;box-shadow:0 4px 0 var(--red-d)}
+.ops a:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red-d)}
 .ops a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media(max-width:600px){.hero,.breathe{grid-template-columns:minmax(0,1fr)}.box{margin:0 auto}.four{grid-template-columns:minmax(0,1fr)}.panel{padding:16px}}
-@media(prefers-reduced-motion:reduce){.box.on .dot{animation:none;left:73px;top:73px}}
+@media(prefers-reduced-motion:reduce){.line{transition:none}.box.on .dot{animation:none;left:73px;top:73px}}
 </style>
 </head>
 <body>
