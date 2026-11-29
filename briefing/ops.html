@@ -131,8 +131,8 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
     <div class="ops">
       <button class="op" id="opNight"><span><strong>Night Ops</strong><small>9 objectives. Set up tomorrow before you sleep.</small></span><span class="st hud" id="stNight">Ready</span></button>
-      <button class="op" id="opDawn"><span><strong>Dawn Ops</strong><small>9 objectives. Out of the rack before you can think.</small></span><span class="st hud" id="stDawn">Ready</span></button>
-      <button class="op" id="opG"><span><strong>G Work Session</strong><small>7 objectives. One task. Full focus. No switching.</small></span><span class="st hud" id="stG">Ready</span></button>
+      <button class="op" id="opDawn"><span><strong>Dawn Ops</strong><small>8 objectives. Out of the rack before you can think.</small></span><span class="st hud" id="stDawn">Ready</span></button>
+      <button class="op" id="opG"><span><strong>G Work Session</strong><small>6 objectives. One hour. One task. No switching.</small></span><span class="st hud" id="stG">Ready</span></button>
       <button class="op" id="opWeek"><span><strong>Daily Ops: OODA Loop</strong><small>8 objectives. Observe, orient, decide, act. Make tomorrow better than today.</small></span><span class="st hud" id="stWeek">Ready</span></button>
     </div>
 
@@ -224,10 +224,9 @@ const DAWN=()=>[
   {t:'Lights on',o:'Every light in the room. Your brain reads light as morning.'},
   {t:'Cold water',o:'Bathroom. Cold water on your face. Three times.'},
   {t:'Hydrate',o:'Finish the bottle you staged last night.'},
+  {t:'Make bed and Affirmations',o:'Make your bed. Then open your Morning Briefing and say your lines out loud.',link:true},
+  {t:'Check in',o:'Text your accountability partner: "GM."'},
   {t:'Gear up',o:'Your clothes are staged. Put them on.'},
-  {t:'Get light',o:'Step outside, or face the brightest light you have.',timer:120},
-  {t:'Check in',o:'Text your accountability partner: "UP."'},
-  {t:'Say your lines',o:'Open your Morning Briefing and say your lines out loud.',link:true},
   {t:'Execute',o:'These are the objectives you set last night. Start the first one now.',show:true}
 ];
 
@@ -276,8 +275,7 @@ const GWORK=()=>[
   {t:'Lock the target',o:'One task only. Write exactly what "done" looks like for this session.',fields:[['task','Task, and what done looks like']],tgt:GW},
   {t:'Clear the deck',o:'Phone in another room or on Focus. Close every tab and app you don\'t need. Notifications off.'},
   {t:'Stage everything',o:'Water, notes, materials. Everything within reach before the clock starts.'},
-  {t:'Set the clock',o:'Choose your session length. Start with 50 minutes. Build to 90.',lens:true},
-  {t:'Execute',o:'One task. No switching. When a distraction pops into your head, park it below and keep going.',timer:()=>(GW().len||50)*60,area:['park','Parking lot: distractions to deal with later'],tgt:GW},
+  {t:'Execute',o:'One task. No switching. When a distraction pops into your head, park it below and keep going.',timer:3600,area:['park','Parking lot: distractions to deal with later'],tgt:GW},
   {t:'Recover',o:'Stand up. Water. Move. No phone scrolling.',timer:600},
   {t:'Log the output',o:'What got done? Be specific.',fields:[['out','What I finished']],tgt:GW}
 ];
@@ -334,7 +332,7 @@ function finish(){
   let msg;
   if(mode==='dawn'){const y=new Date(Date.now()-864e5).toDateString();if(S.last!==d){S.streak=S.last===y?S.streak+1:1;S.last=d;S.best=Math.max(S.best,S.streak)}S.dawn=d;setHabit(d,0,true);msg=`You beat the snooze. Day ${S.streak}. Now execute objective 1.`}
   else if(mode==='week'){S.oodaDone=d;const u=(OD().upgrade||'').trim();msg=u?`Loop closed. Tomorrow's upgrade: ${u}`:'Loop closed. Tomorrow is set up to beat today.'}
-  else if(mode==='g'){S.gLog=S.gLog||{};const L=S.gLog[d]||{n:0,m:0};L.n++;L.m+=(GW().len||50);S.gLog[d]=L;msg=`Session ${L.n} today. ${L.m} minutes of deep work banked.`}
+  else if(mode==='g'){S.gLog=S.gLog||{};const L=S.gLog[d]||{n:0,m:0};L.n++;L.m+=60;S.gLog[d]=L;msg=`Session ${L.n} today. ${L.m} minutes of deep work banked.`}
   else{S.night=d;msg=`Lights out at ${T().out}. H-hour ${T().wake}. Report for Dawn Ops.`}
   save();hud();
   $('dTitle').textContent={night:'Night Ops cleared',dawn:'Dawn Ops cleared',week:'Loop closed',g:'Session complete'}[mode];$('dMsg').textContent=msg;
