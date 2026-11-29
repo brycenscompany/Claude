@@ -80,6 +80,8 @@ input::placeholder{color:#6d7278}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
 #tally{font-family:"Chakra Petch",sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:var(--gold)}
 .note{font-size:13px;color:var(--muted);margin-top:22px}
+.resetbar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.sync{font-size:13px;color:var(--muted)}
 .ops{display:flex;align-items:center;justify-content:space-between;gap:16px;border-left:4px solid var(--red)}
 .ops b{font-family:"Chakra Petch",sans-serif;font-size:clamp(48px,14vw,72px);line-height:1;letter-spacing:.02em;color:var(--gold);text-shadow:0 0 18px rgba(242,193,78,.35)}
 .ops a{font-family:"Chakra Petch",sans-serif;text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:18px;min-height:52px;display:inline-flex;align-items:center;padding:10px 24px;background:var(--red);color:#fff;text-decoration:none;box-shadow:0 4px 0 var(--red-d)}
@@ -136,12 +138,17 @@ input::placeholder{color:#6d7278}
   <h2>The seven golden lines</h2>
   <div class="name"><label for="nm">Your name:</label><input id="nm" placeholder="Type it here" autocomplete="given-name"></div>
   <ol class="lines" id="lines"></ol>
-  <div class="row"><button class="ghost" id="reset">Reset ticks</button><span id="tally" aria-live="polite"></span></div>
+  <div class="row"><span id="tally" aria-live="polite"></span></div>
 </section>
 
 <section class="panel reward">
   <h2>The reward</h2>
   <img class="scene" src="assets/car.jpg" width="1400" height="788" alt="Young blonde man driving an orange convertible along a beach road at sunset">
+</section>
+
+<section class="panel resetbar">
+  <button class="ghost" id="resetAll">Reset for tomorrow</button>
+  <span id="sync" class="sync" aria-live="polite"></span>
 </section>
 
 </div>
@@ -158,42 +165,88 @@ const lines=[
   ["I will be a millionaire by the end of 2026.","{N}, you will be a millionaire by the end of 2026."]
 ];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const nm=document.getElementById('nm');
-const list=document.getElementById('lines');
-const tally=document.getElementById('tally');
-let counts=lines.map(()=>0);
-try{const c=JSON.parse(store.get('mb-counts')||'null');if(Array.isArray(c)&&c.length===lines.length)counts=c.map(n=>Math.min(3,Number(n)||0))}catch(e){}
-nm.value=store.get('mb-name')||'';
+const $=id=>document.getElementById(id);
+const nm=$('nm'),list=$('lines'),tally=$('tally'),syncEl=$('sync');
+const blank=()=>({name:ST?ST.name:'',counts:lines.map(()=>0),goals:['','',''],steps:{}});
+let ST=null;ST=blank();
+/* load the copy saved on this device (also migrates the older keys) */
+try{const c=JSON.parse(store.get('mb-state')||'null');if(c)ST=Object.assign(blank(),c)}catch(e){}
+if(!store.get('mb-state')){
+  try{const c=JSON.parse(store.get('mb-counts')||'null');if(Array.isArray(c))ST.counts=c}catch(e){}
+  ST.name=store.get('mb-name')||'';
+  try{const g=JSON.parse(store.get('mb-goals')||'null');if(g&&Array.isArray(g.list))ST.goals=g.list}catch(e){}
+  try{const g=JSON.parse(store.get('mb-steps')||'null');if(g&&g.done)ST.steps=g.done}catch(e){}
+}
+function clean(){ST.counts=lines.map((_,i)=>Math.min(3,Math.max(0,Number(ST.counts&&ST.counts[i])||0)));ST.goals=[0,1,2].map(i=>String((ST.goals&&ST.goals[i])||''));ST.steps=ST.steps&&typeof ST.steps==='object'?ST.steps:{};ST.name=String(ST.name||'')}
+clean();
+
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function render(){
-  const n=nm.value.trim();
+  const n=ST.name.trim();
   list.innerHTML=lines.map((l,i)=>{
-    const t=counts[i]===1&&n?l[1].replace('{N}',esc(n)):l[0];
-    return `<li class="line" data-i="${i}" tabindex="0" role="button" aria-label="Said ${counts[i]} of 3 times"><q>${t}</q><span class="ticks">${[0,1,2].map(k=>`<i class="${k<counts[i]?'on':''}"></i>`).join('')}</span></li>`;
+    const t=ST.counts[i]===1&&n?l[1].replace('{N}',esc(n)):l[0];
+    return `<li class="line" data-i="${i}" tabindex="0" role="button" aria-label="Said ${ST.counts[i]} of 3 times"><q>${t}</q><span class="ticks">${[0,1,2].map(k=>`<i class="${k<ST.counts[i]?'on':''}"></i>`).join('')}</span></li>`;
   }).join('');
-  const total=counts.reduce((a,b)=>a+b,0);
+  const total=ST.counts.reduce((a,b)=>a+b,0);
   tally.textContent=total===lines.length*3?`All ${total} reps done. Go win the day.`:`${total} of ${lines.length*3} reps`;
+  document.querySelectorAll('.check').forEach(btn=>{const on=!!ST.steps[btn.dataset.k];btn.setAttribute('aria-pressed',on?'true':'false');btn.closest('.chk').classList.toggle('done',on)});
 }
-function hit(el){const i=Number(el.dataset.i);counts[i]=counts[i]>=3?0:counts[i]+1;store.set('mb-counts',JSON.stringify(counts));render()}
+function fillInputs(){
+  if(document.activeElement!==nm)nm.value=ST.name;
+  [0,1,2].forEach(i=>{const el=$('g'+i);if(document.activeElement!==el)el.value=ST.goals[i]});
+}
+
+/* saving: this device right away, online when available */
+let ref=null,writing=false,dirty=false,tmr=null;
+const status=t=>{syncEl.textContent=t};
+async function push(){
+  if(!ref)return;
+  if(writing){dirty=true;return}
+  writing=true;dirty=false;status('Saving…');
+  try{await ref.set(JSON.parse(JSON.stringify(ST)));status('Saved online')}
+  catch(e){status(e&&e.code==='quota_exceeded'?'Online storage is full. Saved on this device.':'Could not save online. Saved on this device.')}
+  writing=false;if(dirty)push();
+}
+function changed(){store.set('mb-state',JSON.stringify(ST));render();clearTimeout(tmr);tmr=setTimeout(push,500)}
+
+function hit(el){const i=Number(el.dataset.i);ST.counts[i]=ST.counts[i]>=3?0:ST.counts[i]+1;changed()}
 list.addEventListener('click',e=>{const el=e.target.closest('.line');if(el)hit(el)});
 list.addEventListener('keydown',e=>{const el=e.target.closest('.line');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hit(el);list.querySelector(`[data-i="${el.dataset.i}"]`).focus()}});
-nm.addEventListener('input',()=>{store.set('mb-name',nm.value);render()});
-document.getElementById('reset').addEventListener('click',()=>{counts=lines.map(()=>0);store.set('mb-counts',JSON.stringify(counts));render()});
-render();
+nm.addEventListener('input',()=>{ST.name=nm.value;changed()});
+[0,1,2].forEach(i=>$('g'+i).addEventListener('input',e=>{ST.goals[i]=e.target.value;changed()}));
+document.querySelectorAll('.check').forEach(btn=>btn.addEventListener('click',()=>{const k=btn.dataset.k;ST.steps[k]=!ST.steps[k];changed()}));
 
-const today=new Date().toDateString();
-let goals=['','',''];
-try{const g=JSON.parse(store.get('mb-goals')||'null');if(g&&g.day===today&&Array.isArray(g.list))goals=g.list.slice(0,3).map(String)}catch(e){}
-[0,1,2].forEach(i=>{const el=document.getElementById('g'+i);el.value=goals[i]||'';el.addEventListener('input',()=>{goals[i]=el.value;store.set('mb-goals',JSON.stringify({day:today,list:goals}))})});
-
-let steps={};
-try{const g=JSON.parse(store.get('mb-steps')||'null');if(g&&g.day===today&&g.done)steps=g.done}catch(e){}
-document.querySelectorAll('.check').forEach(btn=>{
-  const k=btn.dataset.k;
-  const show=()=>{btn.setAttribute('aria-pressed',steps[k]?'true':'false');btn.closest('.chk').classList.toggle('done',!!steps[k])};
-  show();
-  btn.addEventListener('click',()=>{steps[k]=!steps[k];store.set('mb-steps',JSON.stringify({day:today,done:steps}));show()});
+let armed=null;
+const rb=$('resetAll');
+rb.addEventListener('click',()=>{
+  if(!armed){rb.textContent='Tap again to confirm';armed=setTimeout(()=>{armed=null;rb.textContent='Reset for tomorrow'},4000);return}
+  clearTimeout(armed);armed=null;rb.textContent='Reset for tomorrow';
+  ST=blank();fillInputs();changed();status('Reset. Ready for tomorrow.');
 });
+
+fillInputs();render();
+status('Saved on this device');
+(async()=>{
+  const use=window.claude&&window.claude.use;if(!use)return;
+  try{
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const id=user&&await user.id();
+    if(!db||!id){status('Saved on this device only');return}
+    ref=db.doc('data/users/'+id+'/briefing');
+    status('Connecting…');
+    let first=true;
+    const wait=setTimeout(()=>status('Can\'t reach online storage yet. Saved on this device.'),10000);
+    ref.onSnapshot(snap=>{
+      if(snap.metadata.fromCache&&first)return;
+      clearTimeout(wait);
+      if(first){first=false;
+        if(!snap.exists){push();return}
+      }
+      if(snap.metadata.hasPendingWrites||writing||dirty)return;
+      if(snap.exists){ST=Object.assign(blank(),snap.data());clean();store.set('mb-state',JSON.stringify(ST));fillInputs();render();status('Saved online')}
+    },()=>{clearTimeout(wait);status('Online sync stopped. Saved on this device.')});
+  }catch(e){status('Saved on this device only')}
+})();
 
 const box=document.getElementById('box');
 const cue=document.getElementById('cue');
