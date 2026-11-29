@@ -107,6 +107,7 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 </head>
 <body>
 <div class="app">
+  <a class="btn" href="index.html" style="align-self:flex-start;margin-bottom:12px">&larr; Morning Briefing</a>
 
   <div class="bar hud"><span>Rank <b id="rank">Recruit</b></span><span>Streak <b id="streak">0</b> days</span><span>Best <b id="best">0</b></span></div>
   <div class="merit" aria-label="Merit to next rank"><i id="merit"></i></div>
@@ -282,7 +283,7 @@ function render(){
   if(s.area){S.week=S.week||{};const ta=document.createElement('textarea');ta.placeholder=s.area[1];ta.setAttribute('aria-label','Hard days');ta.value=S.week[s.area[0]]||'';ta.addEventListener('input',()=>{S.week[s.area[0]]=ta.value;save()});ex.appendChild(ta)}
   if(s.copyrep){const pre=document.createElement('code');pre.className='link';pre.style.whiteSpace='pre-wrap';pre.textContent=report();const row=document.createElement('div');row.className='foot';const b=document.createElement('button');b.className='btn';b.textContent='Copy debrief';const msg=document.createElement('span');msg.className='note';
     b.addEventListener('click',()=>{const no=()=>{msg.textContent='Press and hold the text to copy it.'};try{navigator.clipboard.writeText(report()).then(()=>{msg.textContent='Copied.'},no)}catch(e){no()}});row.append(b,msg);ex.append(pre,row)}
-  if(s.link){const a=document.createElement('a');a.className='btn';a.href='https://claude.ai/artifact/9azba8SYxsNWHGFejjmFgs';a.textContent='Open Morning Briefing';ex.appendChild(a)}
+  if(s.link){const a=document.createElement('a');a.className='btn';a.href='index.html';a.textContent='Open Morning Briefing';ex.appendChild(a)}
   if(s.timer){const r=document.createElement('div');r.className='readout';r.tabIndex=0;r.setAttribute('role','button');
     const b=document.createElement('b'),sp=document.createElement('span');const fm=x=>`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`;
     b.textContent=fm(s.timer);sp.textContent='Tap to start';r.className='readout hud';r.append(b,sp);
