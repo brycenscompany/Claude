@@ -130,7 +130,7 @@ textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     <p class="note" id="sleepNote" style="margin-top:8px"></p>
 
     <div class="ops">
-      <button class="op" id="opNight"><span><strong>Night Ops</strong><small>8 objectives. Set up tomorrow before you sleep.</small></span><span class="st hud" id="stNight">Ready</span></button>
+      <button class="op" id="opNight"><span><strong>Night Ops</strong><small>9 objectives. Set up tomorrow before you sleep.</small></span><span class="st hud" id="stNight">Ready</span></button>
       <button class="op" id="opDawn"><span><strong>Dawn Ops</strong><small>9 objectives. Out of the rack before you can think.</small></span><span class="st hud" id="stDawn">Ready</span></button>
       <button class="op" id="opG"><span><strong>G Work Session</strong><small>7 objectives. One task. Full focus. No switching.</small></span><span class="st hud" id="stG">Ready</span></button>
       <button class="op" id="opWeek"><span><strong>Daily Ops: OODA Loop</strong><small>8 objectives. Observe, orient, decide, act. Make tomorrow better than today.</small></span><span class="st hud" id="stWeek">Ready</span></button>
@@ -212,6 +212,7 @@ const NIGHT=()=>{const t=T();return[
   {t:'Clean up',o:'Brush your teeth and wash your face.'},
   {t:'Position gear',o:'Lay out tomorrow\'s clothes and training gear. One pile, ready to go.'},
   {t:'Position water',o:'Fill your bottle. Put it where you\'ll grab it the second you stand up.'},
+  {t:'Daily Ops: OODA Loop',o:'Close out today before you plan tomorrow. Run the loop, then you come straight back here.',ooda:true},
   {t:'Set objectives',o:'Put everything for tomorrow on Google Calendar, then fill in your 3 goals.',goals:true,cal:true},
   {t:'Arm the alarm',o:`Set it for ${t.wake}. Snooze off. One alarm.`},
   {t:'Charge everything',o:'Phone across the room. Laptop, AirPods and iPad plugged in.'},
@@ -230,7 +231,7 @@ const DAWN=()=>[
   {t:'Execute',o:'These are the objectives you set last night. Start the first one now.',show:true}
 ];
 
-let mode='night',steps=[],i=0,tid=null,ac=null;
+let mode='night',steps=[],i=0,tid=null,ac=null,resume=null;
 const show=id=>{['home','mission','debrief'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)};
 function speak(x){if(!S.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.rate=1;u.pitch=.8;speechSynthesis.speak(u)}catch(e){}}
 function tick(f){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.12);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}catch(e){}}
@@ -296,6 +297,8 @@ function render(){
   if(s.show){const g=S.goals.filter(x=>x&&x.trim());
     if(g.length){const ul=document.createElement('ul');ul.className='list';g.forEach((x,k)=>{const li=document.createElement('li');li.dataset.n=String(k+1).padStart(2,'0');li.textContent=x;ul.appendChild(li)});ex.appendChild(ul)}
     else{const p=document.createElement('p');p.className='order';p.textContent='No objectives set. Pick one task and start it now. Tonight, set three in Night Ops.';ex.appendChild(p)}}
+  if(s.ooda){const done=S.oodaDone===today();const b=document.createElement('button');b.className='btn'+(done?'':' red');b.textContent=done?'OODA Loop complete \u2713 (run again)':'Run the OODA Loop';
+    b.addEventListener('click',()=>{resume={mode:'night',i:i+1};start('week')});ex.appendChild(b)}
   if(s.cal){const a=document.createElement('a');a.className='btn';a.href='https://calendar.google.com/calendar/r/day';a.textContent='Open Google Calendar';a.style.marginBottom='12px';ex.prepend(a)}
   if(s.dayStats){const k=today(),d=document.createElement('div');d.className='stats hud';
     [['Today',dayScore(k)+'/'+HABITS.length],['Yesterday',dayScore(yKey())+'/'+HABITS.length],['Streak',S.streak]].forEach(([a,b])=>{const c=document.createElement('div');const x=document.createElement('span');x.textContent=a;const y=document.createElement('b');y.textContent=b;c.append(x,y);d.appendChild(c)});
@@ -322,8 +325,9 @@ function render(){
 }
 $('done').addEventListener('click',()=>{S.xp+=10;tick(520);save();hud();if(i<steps.length-1){i++;render()}else finish()});
 $('back').addEventListener('click',()=>{if(i>0){i--;render()}});
-$('abort').addEventListener('click',()=>{stop();show('home');hud()});
-$('ret').addEventListener('click',()=>{show('home');hud();if(location.hash)history.replaceState(null,'',location.pathname+location.search)});
+$('abort').addEventListener('click',()=>{stop();resume=null;show('home');hud()});
+$('ret').addEventListener('click',()=>{if(resume){const rr=resume;resume=null;mode=rr.mode;steps=NIGHT();i=rr.i;$('opname').textContent=NAMES[mode];$('ret').textContent='Return to base';show('mission');render();return}
+  show('home');hud();if(location.hash)history.replaceState(null,'',location.pathname+location.search)});
 
 function finish(){
   stop();const before=rankOf(S.xp-10*steps.length);S.xp+=50;const d=today();
@@ -336,6 +340,7 @@ function finish(){
   $('dTitle').textContent={night:'Night Ops cleared',dawn:'Dawn Ops cleared',week:'Loop closed',g:'Session complete'}[mode];$('dMsg').textContent=msg;
   $('dMerit').textContent='+'+(steps.length*10+50);$('dStreak').textContent=S.streak;$('dRank').textContent=rankOf(S.xp);
   const promoted=rankOf(S.xp)!==before;$('promo').classList.toggle('hide',!promoted);if(promoted)$('promo').textContent='Promoted to '+rankOf(S.xp);
+  $('ret').textContent=resume?'Back to Night Ops':'Return to base';
   show('debrief');[440,660].forEach((f,k)=>setTimeout(()=>tick(f),k*140));speak('Mission complete. '+msg);
 }
 
